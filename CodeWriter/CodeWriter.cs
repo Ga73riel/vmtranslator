@@ -3,10 +3,15 @@ namespace VMTranslator.CodeWriter;
 public class CodeWriter
 {
     private readonly StreamWriter _writer;
+    private readonly string _fileName;
+    private int _labelCounter = 0;
 
     public CodeWriter(string outputFile)
     {
         _writer = new StreamWriter(outputFile);
+
+        _fileName =
+            Path.GetFileNameWithoutExtension(outputFile);
     }
 
     private void WriteLine(string line)
@@ -14,28 +19,32 @@ public class CodeWriter
         _writer.WriteLine(line);
     }
 
-   public void WritePush(string segment, int index)
+    public void WritePush(string segment, int index)
     {
         switch (segment)
         {
             case "constant":
-               WritePushConstant(index);
-              break;
+                WritePushConstant(index);
+                break;
 
-         case "local":
-         case "argument":
+            case "local":
+            case "argument":
             case "this":
             case "that":
-               WritePushSegment(segment, index);
-               break;
+                WritePushSegment(segment, index);
+                break;
 
-           case "temp":
-               WritePushTemp(index);
-               break;
+            case "temp":
+                WritePushTemp(index);
+                break;
 
             case "pointer":
                 WritePushPointer(index);
-               break;
+                break;
+
+            case "static":
+                WritePushStatic(index);
+                break;
 
             default:
                 throw new Exception($"Segmento push não suportado: {segment}");
@@ -47,7 +56,7 @@ public class CodeWriter
         switch (segment)
         {
             case "local":
-           case "argument":
+            case "argument":
             case "this":
             case "that":
                 WritePopSegment(segment, index);
@@ -59,6 +68,10 @@ public class CodeWriter
 
             case "pointer":
                 WritePopPointer(index);
+                break;
+
+            case "static":
+                WritePopStatic(index);
                 break;
 
             default:
@@ -82,6 +95,30 @@ public class CodeWriter
                 WriteNeg();
                 break;
 
+            case "and":
+                WriteAnd();
+                break;
+
+            case "or":
+                WriteOr();
+                break;
+
+            case "not":
+                WriteNot();
+                break;
+
+            case "eq":
+                WriteComparison("JEQ");
+                break;
+
+            case "gt":
+                WriteComparison("JGT");
+                break;
+
+            case "lt":
+                WriteComparison("JLT");
+                break;
+
             default:
                 throw new Exception($"Operação não suportada: {command}");
         }
@@ -95,7 +132,7 @@ public class CodeWriter
             "argument" => "ARG",
             "this" => "THIS",
             "that" => "THAT",
-            _ => throw new Exception($"Segmento inválido: {segment}")
+            _ => throw new Exception($"Segmento inválido")
         };
     }
 
@@ -187,6 +224,56 @@ public class CodeWriter
         WriteLine("M=D");
     }
 
+    private void WritePushPointer(int index)
+    {
+        string register = index switch
+        {
+            0 => "THIS",
+            1 => "THAT",
+            _ => throw new Exception("Pointer inválido")
+        };
+
+        WriteLine($"@{register}");
+        WriteLine("D=M");
+
+        PushDToStack();
+    }
+
+    private void WritePopPointer(int index)
+    {
+        string register = index switch
+        {
+            0 => "THIS",
+            1 => "THAT",
+            _ => throw new Exception("Pointer inválido")
+        };
+
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
+
+        WriteLine($"@{register}");
+        WriteLine("M=D");
+    }
+
+    private void WritePushStatic(int index)
+    {
+        WriteLine($"@{_fileName}.{index}");
+        WriteLine("D=M");
+
+        PushDToStack();
+    }
+
+    private void WritePopStatic(int index)
+    {
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
+
+        WriteLine($"@{_fileName}.{index}");
+        WriteLine("M=D");
+    }
+
     private void WriteAdd()
     {
         WriteLine("@SP");
@@ -214,37 +301,66 @@ public class CodeWriter
         WriteLine("M=-M");
     }
 
-    private void WritePushPointer(int index)
+    private void WriteAnd()
     {
-        string register = index switch
-        {
-            0 => "THIS",
-            1 => "THAT",
-            _ => throw new Exception("Pointer inválido")
-        };
-
-        WriteLine($"@{register}");
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
         WriteLine("D=M");
 
-        PushDToStack();
+        WriteLine("A=A-1");
+        WriteLine("M=D&M");
     }
 
-    private void WritePopPointer(int index)
+    private void WriteOr()
     {
-       string register = index switch
-           {
-                0 => "THIS",
-                1 => "THAT",
-             _ => throw new Exception("Pointer inválido")
-            };
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
 
-            WriteLine("@SP");
-            WriteLine("AM=M-1");
-            WriteLine("D=M");
+        WriteLine("A=A-1");
+        WriteLine("M=D|M");
+    }
 
-            WriteLine($"@{register}");
-            WriteLine("M=D");
-        }
+    private void WriteNot()
+    {
+        WriteLine("@SP");
+        WriteLine("A=M-1");
+        WriteLine("M=!M");
+    }
+
+    private void WriteComparison(string jumpCommand)
+    {
+        string trueLabel = $"TRUE_{_labelCounter}";
+        string endLabel = $"END_{_labelCounter}";
+
+        _labelCounter++;
+
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
+
+        WriteLine("A=A-1");
+        WriteLine("D=M-D");
+
+        WriteLine($"@{trueLabel}");
+        WriteLine($"D;{jumpCommand}");
+
+        WriteLine("@SP");
+        WriteLine("A=M-1");
+        WriteLine("M=0");
+
+        WriteLine($"@{endLabel}");
+        WriteLine("0;JMP");
+
+        WriteLine($"({trueLabel})");
+
+        WriteLine("@SP");
+        WriteLine("A=M-1");
+        WriteLine("M=-1");
+
+        WriteLine($"({endLabel})");
+    }
+
     public void Close()
     {
         _writer.Close();
