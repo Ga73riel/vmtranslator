@@ -161,6 +161,7 @@ public class CodeWriter
         WriteLine($"@{baseAddress}");
         WriteLine("D=M");
 
+        // Guarda o endereco base em R13 e aplica o deslocamento index.
         WriteLine("@R13");
         WriteLine("M=D");
 
@@ -184,6 +185,7 @@ public class CodeWriter
         WriteLine($"@{baseAddress}");
         WriteLine("D=M");
 
+        // Calcula o endereco final de destino em R13 antes de consumir o topo da pilha.
         WriteLine("@R13");
         WriteLine("M=D");
 
@@ -330,6 +332,7 @@ public class CodeWriter
 
     private void WriteComparison(string jumpCommand)
     {
+        // Labels unicos evitam colisao entre multiplas comparacoes no mesmo arquivo.
         string trueLabel = $"TRUE_{_labelCounter}";
         string endLabel = $"END_{_labelCounter}";
 

@@ -24,6 +24,7 @@ while (parser.HasMoreCommands())
 {
     parser.Advance();
 
+    // Despacha cada comando VM para o gerador Assembly correspondente.
     switch (parser.GetCommandType())
     {
         case CommandType.C_PUSH:

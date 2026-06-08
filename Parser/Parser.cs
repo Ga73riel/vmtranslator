@@ -12,6 +12,7 @@ public class Parser
         _commands = File.ReadAllLines(filePath)
             .Select(line =>
             {
+                // Remove comentarios inline para processar apenas os tokens VM.
                 int commentIndex = line.IndexOf("//");
 
                 if (commentIndex >= 0)
@@ -38,7 +39,7 @@ public class Parser
     {
         string command = CurrentCommand.Split()[0];
 
-      return command switch
+        return command switch
         {
             "push" => CommandType.C_PUSH,
             "pop" => CommandType.C_POP,
@@ -48,12 +49,12 @@ public class Parser
 
     public string Arg1()
     {
-     string[] parts = CurrentCommand.Split();
+        string[] parts = CurrentCommand.Split();
 
         if (GetCommandType() == CommandType.C_ARITHMETIC)
             return parts[0];
 
-     return parts[1];
+        return parts[1];
     }
 
     public int Arg2()
