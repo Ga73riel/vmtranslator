@@ -8,12 +8,9 @@ if (args.Length == 0)
 }
 
 string inputFile = args[0];
-
-string outputFile =
-    Path.ChangeExtension(inputFile, ".asm");
+string outputFile = Path.ChangeExtension(inputFile, ".asm");
 
 Parser parser = new(inputFile);
-
 CodeWriter writer = new(outputFile);
 
 while (parser.HasMoreCommands())
@@ -25,14 +22,18 @@ while (parser.HasMoreCommands())
         case CommandType.C_PUSH:
             writer.WritePush(
                 parser.Arg1(),
-                parser.Arg2()
-            );
+                parser.Arg2());
+            break;
+
+        case CommandType.C_POP:
+            writer.WritePop(
+                parser.Arg1(),
+                parser.Arg2());
             break;
 
         case CommandType.C_ARITHMETIC:
             writer.WriteArithmetic(
-                parser.Arg1()
-            );
+                parser.Arg1());
             break;
     }
 }

@@ -26,7 +26,20 @@ public class CodeWriter
             case "argument":
             case "this":
             case "that":
-                WritePushFromSegment(segment, index);
+                WritePushSegment(segment, index);
+                break;
+        }
+    }
+
+    public void WritePop(string segment, int index)
+    {
+        switch (segment)
+        {
+            case "local":
+            case "argument":
+            case "this":
+            case "that":
+                WritePopSegment(segment, index);
                 break;
         }
     }
@@ -49,6 +62,18 @@ public class CodeWriter
         }
     }
 
+    private string GetBaseAddress(string segment)
+    {
+        return segment switch
+        {
+            "local" => "LCL",
+            "argument" => "ARG",
+            "this" => "THIS",
+            "that" => "THAT",
+            _ => throw new Exception()
+        };
+    }
+
     private void WritePushConstant(int value)
     {
         WriteLine($"@{value}");
@@ -62,19 +87,7 @@ public class CodeWriter
         WriteLine("M=M+1");
     }
 
-    private string GetBaseAddress(string segment)
-    {
-        return segment switch
-        {
-            "local" => "LCL",
-            "argument" => "ARG",
-            "this" => "THIS",
-            "that" => "THAT",
-            _ => throw new Exception("Segmento inválido")
-        };
-    }
-
-    private void WritePushFromSegment(string segment, int index)
+    private void WritePushSegment(string segment, int index)
     {
         string baseAddress = GetBaseAddress(segment);
 
@@ -83,7 +96,13 @@ public class CodeWriter
 
         WriteLine($"@{baseAddress}");
         WriteLine("A=M");
-        WriteLine("A=A+D");
+        WriteLine("D=A+D");
+
+        WriteLine("@R13");
+        WriteLine("M=D");
+
+        WriteLine("@R13");
+        WriteLine("A=M");
         WriteLine("D=M");
 
         WriteLine("@SP");
@@ -92,6 +111,28 @@ public class CodeWriter
 
         WriteLine("@SP");
         WriteLine("M=M+1");
+    }
+
+    private void WritePopSegment(string segment, int index)
+    {
+        string baseAddress = GetBaseAddress(segment);
+
+        WriteLine($"@{index}");
+        WriteLine("D=A");
+
+        WriteLine($"@{baseAddress}");
+        WriteLine("D=M+D");
+
+        WriteLine("@R13");
+        WriteLine("M=D");
+
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
+
+        WriteLine("@R13");
+        WriteLine("A=M");
+        WriteLine("M=D");
     }
 
     private void WriteAdd()
