@@ -28,6 +28,13 @@ public class CodeWriter
             case "that":
                 WritePushSegment(segment, index);
                 break;
+
+            case "temp":
+                WritePushTemp(index);
+                break;
+
+            default:
+                throw new Exception($"Segmento push não suportado: {segment}");
         }
     }
 
@@ -41,6 +48,13 @@ public class CodeWriter
             case "that":
                 WritePopSegment(segment, index);
                 break;
+
+            case "temp":
+                WritePopTemp(index);
+                break;
+
+            default:
+                throw new Exception($"Segmento pop não suportado: {segment}");
         }
     }
 
@@ -59,6 +73,9 @@ public class CodeWriter
             case "neg":
                 WriteNeg();
                 break;
+
+            default:
+                throw new Exception($"Operação não suportada: {command}");
         }
     }
 
@@ -70,8 +87,18 @@ public class CodeWriter
             "argument" => "ARG",
             "this" => "THIS",
             "that" => "THAT",
-            _ => throw new Exception()
+            _ => throw new Exception($"Segmento inválido: {segment}")
         };
+    }
+
+    private void PushDToStack()
+    {
+        WriteLine("@SP");
+        WriteLine("A=M");
+        WriteLine("M=D");
+
+        WriteLine("@SP");
+        WriteLine("M=M+1");
     }
 
     private void WritePushConstant(int value)
@@ -79,52 +106,47 @@ public class CodeWriter
         WriteLine($"@{value}");
         WriteLine("D=A");
 
-        WriteLine("@SP");
-        WriteLine("A=M");
-        WriteLine("M=D");
-
-        WriteLine("@SP");
-        WriteLine("M=M+1");
+        PushDToStack();
     }
 
     private void WritePushSegment(string segment, int index)
     {
         string baseAddress = GetBaseAddress(segment);
 
-        WriteLine($"@{index}");
-        WriteLine("D=A");
-
         WriteLine($"@{baseAddress}");
-        WriteLine("A=M");
-        WriteLine("D=A+D");
+        WriteLine("D=M");
 
         WriteLine("@R13");
         WriteLine("M=D");
+
+        for (int i = 0; i < index; i++)
+        {
+            WriteLine("@R13");
+            WriteLine("M=M+1");
+        }
 
         WriteLine("@R13");
         WriteLine("A=M");
         WriteLine("D=M");
 
-        WriteLine("@SP");
-        WriteLine("A=M");
-        WriteLine("M=D");
-
-        WriteLine("@SP");
-        WriteLine("M=M+1");
+        PushDToStack();
     }
 
     private void WritePopSegment(string segment, int index)
     {
         string baseAddress = GetBaseAddress(segment);
 
-        WriteLine($"@{index}");
-        WriteLine("D=A");
-
         WriteLine($"@{baseAddress}");
-        WriteLine("D=M+D");
+        WriteLine("D=M");
 
         WriteLine("@R13");
         WriteLine("M=D");
+
+        for (int i = 0; i < index; i++)
+        {
+            WriteLine("@R13");
+            WriteLine("M=M+1");
+        }
 
         WriteLine("@SP");
         WriteLine("AM=M-1");
@@ -132,6 +154,28 @@ public class CodeWriter
 
         WriteLine("@R13");
         WriteLine("A=M");
+        WriteLine("M=D");
+    }
+
+    private void WritePushTemp(int index)
+    {
+        int address = 5 + index;
+
+        WriteLine($"@{address}");
+        WriteLine("D=M");
+
+        PushDToStack();
+    }
+
+    private void WritePopTemp(int index)
+    {
+        int address = 5 + index;
+
+        WriteLine("@SP");
+        WriteLine("AM=M-1");
+        WriteLine("D=M");
+
+        WriteLine($"@{address}");
         WriteLine("M=D");
     }
 
