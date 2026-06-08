@@ -365,5 +365,4 @@ public class CodeWriter
     {
         _writer.Close();
     }
-    
 }
