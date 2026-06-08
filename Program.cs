@@ -1,1 +1,40 @@
-Console.WriteLine("VMTranslator iniciado.");
+using VMTranslator.Parser;
+using VMTranslator.CodeWriter;
+
+if (args.Length == 0)
+{
+    Console.WriteLine("Uso: dotnet run arquivo.vm");
+    return;
+}
+
+string inputFile = args[0];
+
+string outputFile =
+    Path.ChangeExtension(inputFile, ".asm");
+
+Parser parser = new(inputFile);
+
+CodeWriter writer = new(outputFile);
+
+while (parser.HasMoreCommands())
+{
+    parser.Advance();
+
+    switch (parser.CommandType())
+    {
+        case CommandType.C_PUSH:
+            writer.WritePush(
+                parser.Arg1(),
+                parser.Arg2()
+            );
+            break;
+
+        case CommandType.C_ARITHMETIC:
+            writer.WriteArithmetic(
+                parser.Arg1()
+            );
+            break;
+    }
+}
+
+writer.Close();
