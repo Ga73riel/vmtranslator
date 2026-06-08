@@ -14,24 +14,28 @@ public class CodeWriter
         _writer.WriteLine(line);
     }
 
-    public void WritePush(string segment, int index)
+   public void WritePush(string segment, int index)
     {
         switch (segment)
         {
             case "constant":
-                WritePushConstant(index);
-                break;
+               WritePushConstant(index);
+              break;
 
-            case "local":
-            case "argument":
+         case "local":
+         case "argument":
             case "this":
             case "that":
-                WritePushSegment(segment, index);
-                break;
+               WritePushSegment(segment, index);
+               break;
 
-            case "temp":
-                WritePushTemp(index);
-                break;
+           case "temp":
+               WritePushTemp(index);
+               break;
+
+            case "pointer":
+                WritePushPointer(index);
+               break;
 
             default:
                 throw new Exception($"Segmento push não suportado: {segment}");
@@ -43,7 +47,7 @@ public class CodeWriter
         switch (segment)
         {
             case "local":
-            case "argument":
+           case "argument":
             case "this":
             case "that":
                 WritePopSegment(segment, index);
@@ -51,6 +55,10 @@ public class CodeWriter
 
             case "temp":
                 WritePopTemp(index);
+                break;
+
+            case "pointer":
+                WritePopPointer(index);
                 break;
 
             default:
@@ -206,6 +214,37 @@ public class CodeWriter
         WriteLine("M=-M");
     }
 
+    private void WritePushPointer(int index)
+    {
+        string register = index switch
+        {
+            0 => "THIS",
+            1 => "THAT",
+            _ => throw new Exception("Pointer inválido")
+        };
+
+        WriteLine($"@{register}");
+        WriteLine("D=M");
+
+        PushDToStack();
+    }
+
+    private void WritePopPointer(int index)
+    {
+       string register = index switch
+           {
+                0 => "THIS",
+                1 => "THAT",
+             _ => throw new Exception("Pointer inválido")
+            };
+
+            WriteLine("@SP");
+            WriteLine("AM=M-1");
+            WriteLine("D=M");
+
+            WriteLine($"@{register}");
+            WriteLine("M=D");
+        }
     public void Close()
     {
         _writer.Close();
