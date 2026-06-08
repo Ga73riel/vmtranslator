@@ -1,13 +1,20 @@
 using VMTranslator.Parser;
 using VMTranslator.CodeWriter;
 
-if (args.Length == 0)
+if (args.Length != 1)
 {
     Console.WriteLine("Uso: dotnet run arquivo.vm");
     return;
 }
 
 string inputFile = args[0];
+
+if (!File.Exists(inputFile))
+{
+    Console.WriteLine($"Arquivo não encontrado: {inputFile}");
+    return;
+}
+
 string outputFile = Path.ChangeExtension(inputFile, ".asm");
 
 Parser parser = new(inputFile);
@@ -17,7 +24,7 @@ while (parser.HasMoreCommands())
 {
     parser.Advance();
 
-    switch (parser.CommandType())
+    switch (parser.GetCommandType())
     {
         case CommandType.C_PUSH:
             writer.WritePush(
@@ -39,3 +46,5 @@ while (parser.HasMoreCommands())
 }
 
 writer.Close();
+
+Console.WriteLine($"Arquivo gerado: {outputFile}");

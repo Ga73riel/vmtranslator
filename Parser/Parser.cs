@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace VMTranslator.Parser;
 
 public class Parser
@@ -9,17 +5,17 @@ public class Parser
     private readonly List<string> _commands;
     private int _currentIndex = -1;
 
-    public string CurrentCommand { get; private set; } = "";
+    public string CurrentCommand { get; private set; } = string.Empty;
 
-    public Parser(string file)
+    public Parser(string filePath)
     {
-        _commands = File.ReadAllLines(file)
+        _commands = File.ReadAllLines(filePath)
             .Select(line =>
             {
-                int comment = line.IndexOf("//");
+                int commentIndex = line.IndexOf("//");
 
-                if (comment >= 0)
-                    line = line[..comment];
+                if (commentIndex >= 0)
+                    line = line[..commentIndex];
 
                 return line.Trim();
             })
@@ -38,11 +34,11 @@ public class Parser
         CurrentCommand = _commands[_currentIndex];
     }
 
-    public CommandType CommandType()
+    public CommandType GetCommandType()
     {
-        var command = CurrentCommand.Split()[0];
+        string command = CurrentCommand.Split()[0];
 
-        return command switch
+      return command switch
         {
             "push" => CommandType.C_PUSH,
             "pop" => CommandType.C_POP,
@@ -52,12 +48,12 @@ public class Parser
 
     public string Arg1()
     {
-        var parts = CurrentCommand.Split();
+     string[] parts = CurrentCommand.Split();
 
-        if (CommandType() == CommandType.C_ARITHMETIC)
+        if (GetCommandType() == CommandType.C_ARITHMETIC)
             return parts[0];
 
-        return parts[1];
+     return parts[1];
     }
 
     public int Arg2()
