@@ -12,7 +12,6 @@ public class Parser
         _commands = File.ReadAllLines(filePath)
             .Select(line =>
             {
-                // Remove comentarios inline para processar apenas os tokens VM.
                 int commentIndex = line.IndexOf("//");
 
                 if (commentIndex >= 0)
@@ -43,6 +42,12 @@ public class Parser
         {
             "push" => CommandType.C_PUSH,
             "pop" => CommandType.C_POP,
+            "label" => CommandType.C_LABEL,
+            "goto" => CommandType.C_GOTO,
+            "if-goto" => CommandType.C_IF,
+            "function" => CommandType.C_FUNCTION,
+            "call" => CommandType.C_CALL,
+            "return" => CommandType.C_RETURN,
             _ => CommandType.C_ARITHMETIC
         };
     }
