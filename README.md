@@ -6,8 +6,8 @@ Implementacao do tradutor VM -> Assembly Hack para a Parte 1 da atividade pratic
 
 Preencha obrigatoriamente antes da entrega:
 
-- Nome completo 1 - RA/matricula:
-- Nome completo 2 - RA/matricula:
+- Antonio Neto Moura Melo
+- Gabriel Mesquita Torres
 
 ## Linguagem e Versao
 
