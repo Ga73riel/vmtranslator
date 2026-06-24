@@ -3,46 +3,87 @@ using VMTranslator.CodeWriter;
 
 if (args.Length != 1)
 {
-    Console.WriteLine("Uso: dotnet run arquivo.vm");
+    Console.WriteLine("Uso:");
+    Console.WriteLine("dotnet run arquivo.vm");
+    Console.WriteLine("dotnet run diretorio");
     return;
 }
 
-string inputFile = args[0];
+string inputPath = args[0];
 
-if (!File.Exists(inputFile))
+if (!File.Exists(inputPath) && !Directory.Exists(inputPath))
 {
-    Console.WriteLine($"Arquivo não encontrado: {inputFile}");
+    Console.WriteLine($"Entrada não encontrada: {inputPath}");
     return;
 }
 
-string outputFile = Path.ChangeExtension(inputFile, ".asm");
+List<string> vmFiles = new();
+string outputFile;
+bool isDirectory = Directory.Exists(inputPath);
 
-Parser parser = new(inputFile);
-CodeWriter writer = new(outputFile);
-
-while (parser.HasMoreCommands())
+if (isDirectory)
 {
-    parser.Advance();
+    vmFiles = Directory.GetFiles(inputPath, "*.vm").ToList();
 
-    // Despacha cada comando VM para o gerador Assembly correspondente.
-    switch (parser.GetCommandType())
+    string directoryName = new DirectoryInfo(inputPath).Name;
+    outputFile = Path.Combine(inputPath, $"{directoryName}.asm");
+}
+else
+{
+    vmFiles.Add(inputPath);
+    outputFile = Path.ChangeExtension(inputPath, ".asm");
+}
+
+CodeWriter writer = new(outputFile, writeBootstrap: isDirectory);
+
+foreach (string vmFile in vmFiles)
+{
+    writer.SetFileName(Path.GetFileNameWithoutExtension(vmFile));
+
+    Parser parser = new(vmFile);
+
+    while (parser.HasMoreCommands())
     {
-        case CommandType.C_PUSH:
-            writer.WritePush(
-                parser.Arg1(),
-                parser.Arg2());
-            break;
+        parser.Advance();
 
-        case CommandType.C_POP:
-            writer.WritePop(
-                parser.Arg1(),
-                parser.Arg2());
-            break;
+        switch (parser.GetCommandType())
+        {
+            case CommandType.C_PUSH:
+                writer.WritePush(parser.Arg1(), parser.Arg2());
+                break;
 
-        case CommandType.C_ARITHMETIC:
-            writer.WriteArithmetic(
-                parser.Arg1());
-            break;
+            case CommandType.C_POP:
+                writer.WritePop(parser.Arg1(), parser.Arg2());
+                break;
+
+            case CommandType.C_ARITHMETIC:
+                writer.WriteArithmetic(parser.Arg1());
+                break;
+
+            case CommandType.C_LABEL:
+                writer.WriteLabel(parser.Arg1());
+                break;
+
+            case CommandType.C_GOTO:
+                writer.WriteGoto(parser.Arg1());
+                break;
+
+            case CommandType.C_IF:
+                writer.WriteIf(parser.Arg1());
+                break;
+
+            case CommandType.C_FUNCTION:
+                writer.WriteFunction(parser.Arg1(), parser.Arg2());
+                break;
+
+            case CommandType.C_CALL:
+                writer.WriteCall(parser.Arg1(), parser.Arg2());
+                break;
+
+            case CommandType.C_RETURN:
+                writer.WriteReturn();
+                break;
+        }
     }
 }
 
